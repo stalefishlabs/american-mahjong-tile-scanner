@@ -1,6 +1,6 @@
 {
   "name": "american-mahjong-tile-scanner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Reads American mahjong tiles from a photo, in the browser, on the player's phone.",
   "type": "module",
   "main": "./src/reader.js",

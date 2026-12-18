@@ -85,7 +85,8 @@ export interface Reader {
 
 export interface Models { finder: ArrayBuffer; namer: ArrayBuffer; version: string }
 
-/** Fetches <base>manifest.json and both models, checking their checksums. cache: a Cache Storage name to keep them in. */
+/** Fetches <base>manifest.json and both models, checking their checksums. cache: a Cache Storage name to keep them in,
+ *  with the manifest, so they still load with no connection. */
 export declare function loadModels(base: string | URL, options?: { cache?: string | null; fetch?: typeof fetch }): Promise<Models>;
 
 /** ort: the onnxruntime-web module, configured by your app (ort.env.wasm.wasmPaths). */

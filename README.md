@@ -23,11 +23,11 @@ maker's own dragons, so we trained one small enough for a phone.
 ## Use it
 
 ```bash
-npm install github:stalefishlabs/american-mahjong-tile-scanner#v1.0.0 onnxruntime-web
+npm install github:stalefishlabs/american-mahjong-tile-scanner#v1.0.1 onnxruntime-web
 ```
 
 Copy `onnxruntime-web`'s `dist/*.wasm` files and the model files from the
-[v1.0.0 release](https://github.com/stalefishlabs/american-mahjong-tile-scanner/releases/tag/v1.0.0) (`finder.onnx`,
+[v1.0.1 release](https://github.com/stalefishlabs/american-mahjong-tile-scanner/releases/tag/v1.0.1) (`finder.onnx`,
 `namer.onnx`, and `manifest.json`) to wherever your app serves static files. Then:
 
 ```js

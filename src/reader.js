@@ -12,10 +12,15 @@
 export const CODES = '1k,2k,3k,4k,5k,6k,7k,8k,9k,1b,2b,3b,4b,5b,6b,7b,8b,9b,1d,2d,3d,4d,5d,6d,7d,8d,9d,N,E,W,S,R,G,O,F,J'.split(',');
 
 // Fetches a model version's manifest and both models, checking each against the manifest's checksum. With cache set, keeps them in
-// the browser's Cache Storage under that name, so a second visit starts at once and works offline; other versions kept there are dropped.
+// the browser's Cache Storage under that name, with the manifest, so a second visit starts at once and works offline (the kept
+// manifest is used when the fresh one can't be fetched); other versions kept there are dropped.
 export async function loadModels(base, { cache = null, fetch: get = fetch } = {}) {
   base = new URL(base, typeof location !== 'undefined' ? location.href : undefined);
-  const man = await (await get(new URL('manifest.json', base), { cache: 'no-cache' })).json(), box = cache && typeof caches !== 'undefined' ? await caches.open(cache).catch(() => null) : null;
+  const box = cache && typeof caches !== 'undefined' ? await caches.open(cache).catch(() => null) : null, mu = new URL('manifest.json', base);
+  let man = null;
+  try { const r = await get(mu, { cache: 'no-cache' }); if (!r.ok) throw new Error('could not load manifest.json'); man = await r.json(); }
+  catch (e) { const hit = box && await box.match(mu).catch(() => null); if (!hit) throw e; man = await hit.json(); }
+  if (box) await box.put(mu, new Response(JSON.stringify(man), { headers: { 'Content-Type': 'application/json' } })).catch(() => {});
   const one = async (f) => {
     const u = new URL(f.file, base); u.search = 'v=' + man.version; let b = null;
     if (box) { const hit = await box.match(u).catch(() => null); if (hit) b = await hit.arrayBuffer(); }
@@ -25,7 +30,10 @@ export async function loadModels(base, { cache = null, fetch: get = fetch } = {}
     if (box) await box.put(u, new Response(b.slice(0))).catch(() => {}); return b;
   };
   const finder = await one(man.models.finder), namer = await one(man.models.namer);
-  if (box) for (const q of await box.keys()) { const v = new URL(q.url).searchParams.get('v'); if (v && v !== String(man.version)) await box.delete(q).catch(() => {}); }
+  if (box) for (const q of await box.keys()) {
+    const u = new URL(q.url), v = u.searchParams.get('v'), other = v ? v !== String(man.version) : u.pathname.endsWith('/manifest.json') && u.href !== mu.href;
+    if (other) await box.delete(q).catch(() => {});
+  }
   return { finder, namer, version: String(man.version) };
 }
 
