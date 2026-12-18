@@ -1,0 +1,9 @@
+# What the trainer imports, pinned to the versions that made the live models (Python 3.9.6, macOS, Apple M2 Max).
+# Newer versions should work, but the invented tile pictures depend on Pillow's text drawing and OpenCV's resizing,
+# so other versions can draw slightly different pixels.
+numpy==1.26.4
+opencv-python==4.11.0.86
+Pillow==11.3.0
+torch==2.8.0
+torchvision==0.23.0
+onnx==1.19.1

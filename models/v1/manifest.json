@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "released": null,
+  "runtime": "onnxruntime-web 1.31.1 (wasm)",
+  "models": {
+    "finder": {
+      "file": "finder.onnx",
+      "bytes": 3077041,
+      "sha256": "321f6f84f8ae510be5b06da2ecc314edc72942e6dfe7a05da15acf118c0db18f",
+      "what": "where the tiles are: 1x3x640x640 RGB 0-255 in, 1x5xN out (cx, cy, w, h, score)"
+    },
+    "namer": {
+      "file": "namer.onnx",
+      "bytes": 1661531,
+      "sha256": "c860e8d6554eaf8b5142135eb18d006d87480cc45fc2d30308ad58b381ca599c",
+      "what": "one tile: Nx3x128x96 RGB 0-255 in; p: Nx37 (36 codes, then not-a-tile), e: Nx1024 fingerprint"
+    }
+  },
+  "weights": "8-bit, one scale per output channel; math runs in float32"
+}

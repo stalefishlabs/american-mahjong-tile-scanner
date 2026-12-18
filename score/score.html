@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Scorecard</title>
+<pre id="o">running</pre>
+<!-- Scores the reader on labeled rack photos, in this browser, on this machine. Serve the repo root over http and open
+     score/score.html?racks=<folder>&set=<whole-set photo>&models=<model folder>&ort=<folder with ort.wasm.min.js>[&mode=cold|taught|relearned]
+     <folder>/labels.json maps each photo's file name to its tiles left to right, top row first: ["1k","2k",...] ("*" matches anything),
+     or to {"tiles": [...]} in any order, which is counted rather than lined up.
+     cold: no memory of the set. taught: shown the whole-set photo first. relearned: taught, then rebuilt from kept pictures only (as after
+     a model update), with each picture saved as a JPEG and read back the way an app would store it. -->
+<script type="module">
+const q = new URLSearchParams(location.search), say = t => (o.textContent = t);
+await new Promise((ok, no) => { const s = document.createElement('script'); s.src = (q.get('ort') || '../node_modules/onnxruntime-web/dist') + '/ort.wasm.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+const ort = window.ort; ort.env.wasm.wasmPaths = new URL((q.get('ort') || '../node_modules/onnxruntime-web/dist') + '/', location.href).href; ort.env.wasm.numThreads = 1;
+const { createReader, loadModels } = await import('../src/reader.js');
+const N = a => a.reduce((m, t) => ((m[t] = (m[t] || 0) + 1), m), {});
+// The read lined up against the labels, so a missed tile doesn't shift every name after it
+function line(w, o) { const n = w.length, m = o.length, v = (a, b) => (a === '*' ? 1 : b.guess === a ? 3 : 0.9), s = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0)); for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) s[i][j] = Math.max(s[i + 1][j], s[i][j + 1], s[i + 1][j + 1] + v(w[i], o[j])); let i = 0, j = 0; const r = []; while (i < n && j < m) { if (s[i][j] === s[i + 1][j + 1] + v(w[i], o[j])) { r.push([w[i], o[j]]); i++; j++; } else if (s[i][j] === s[i + 1][j]) { r.push([w[i], null]); i++; } else { r.push([null, o[j]]); j++; } } while (i < n) r.push([w[i++], null]); while (j < m) r.push([null, o[j++]]); return r; }
+async function pic(u) { const i = new Image(); i.src = u; await i.decode(); return i; }
+function score(T, w) { const c = { n: 0, right: 0, wrong: 0, blank: 0, extra: 0 };
+  if (!Array.isArray(w)) { const W = N(w.tiles), G = N(T.map(t => t.code).filter(Boolean)); c.n = w.tiles.length; for (const t in G) { const r = Math.min(G[t], W[t] || 0); c.right += r; c.wrong += G[t] - r; } c.blank = T.filter(t => !t.code).length; return c; }   // tiles in any order: counted, not lined up
+  for (const [a, b] of line(w, T)) { if (a === '*') continue; if (a === null) { if (b.code) c.extra++; continue; } c.n++; if (!b) continue; if (!b.code) c.blank++; else if (b.code === a) c.right++; else c.wrong++; } return c; }
+try {
+  const mode = q.get('mode') || 'taught', R = await createReader({ ort, ...(await loadModels(q.get('models') || '../models/v1/')) });
+  let M = null, kept = null;
+  if (mode !== 'cold') {
+    const w = await R.readSet(await pic(q.get('set'))); M = R.learn(null, w.tiles);
+    if (mode === 'relearned') {
+      const P = R.trim(R.snapshot(w.im, w.tiles)); let bytes = 0;
+      for (const p of P) { const blob = await new Promise(ok => p.picture.toBlob(ok, 'image/jpeg', 0.85)); bytes += blob.size; p.picture = await createImageBitmap(blob); }
+      M = await R.relearn(P); kept = { pictures: P.length, kb: Math.round(bytes / 1024) };
+    }
+  }
+  const dir = q.get('racks'), L = await (await fetch(dir + '/labels.json')).json(), c = { mode, racks: 0, n: 0, right: 0, wrong: 0, blank: 0, extra: 0, allRight: 0, ms: 0, kept };
+  for (const f in L) { if (!Array.isArray(L[f]) && !(L[f] && L[f].tiles)) continue; const r = await R.read(await pic(dir + '/' + f), M), x = score(r.tiles, L[f]); for (const k in x) c[k] += x[k]; c.racks++; c.ms += r.ms; if (x.right === x.n && !x.wrong && !x.extra) c.allRight++; say(JSON.stringify(c)); }
+  c.ms = Math.round(c.ms / c.racks); window.done = c; say('DONE ' + JSON.stringify(c));
+} catch (e) { window.done = String(e); say(String(e.stack || e)); }
+</script>

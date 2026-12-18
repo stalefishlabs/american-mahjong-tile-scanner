@@ -1,0 +1,17 @@
+{
+  "name": "american-mahjong-tile-scanner",
+  "version": "1.0.0",
+  "description": "Reads American mahjong tiles from a photo, in the browser, on the player's phone.",
+  "type": "module",
+  "main": "./src/reader.js",
+  "types": "./src/reader.d.ts",
+  "exports": {
+    ".": { "types": "./src/reader.d.ts", "default": "./src/reader.js" },
+    "./models/v1/manifest.json": "./models/v1/manifest.json"
+  },
+  "files": ["src", "models/v1/manifest.json"],
+  "peerDependencies": { "onnxruntime-web": ">=1.31.1 <2" },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/stalefishlabs/american-mahjong-tile-scanner.git" },
+  "keywords": ["mahjong", "american mahjong", "mah jongg", "tiles", "onnx", "computer vision"]
+}

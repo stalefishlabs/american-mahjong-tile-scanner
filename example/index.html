@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read a rack</title>
+<!-- The least a page needs. Serve the repo root over http with onnxruntime-web installed (npm install), the v1 models in
+     models/v1/, then open /example/. -->
+<label>Photo of a rack <input type="file" accept="image/*" id="photo"></label>
+<p id="out" aria-live="polite">Loading…</p>
+<script src="../node_modules/onnxruntime-web/dist/ort.wasm.min.js"></script>
+<script type="module">
+import { createReader, loadModels } from '../src/reader.js';
+const ort = window.ort; ort.env.wasm.wasmPaths = new URL('../node_modules/onnxruntime-web/dist/', location.href).href;
+const reader = await createReader({ ort, ...(await loadModels('../models/v1/', { cache: 'tile-scanner-example' })) });
+out.textContent = 'Ready.';
+photo.onchange = async () => {
+  const img = await createImageBitmap(photo.files[0]); out.textContent = 'Reading…';
+  const { tiles } = await reader.read(img, null);
+  out.textContent = tiles.map(t => t.code || '?').join(' ') + `  (${tiles.filter(t => !t.code).length} unsure)`;
+};
+</script>
